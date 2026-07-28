@@ -55,7 +55,14 @@ function toShare(row: ShareRow): Share {
   return { token: row.token, nodeId: row.node_id, createdAt: Date.parse(row.created_at) }
 }
 
-export function createSupabaseShares(client: SupabaseClient): ShareRepository {
+/**
+ * @param client signed-in client, for the owner's create/read/revoke
+ * @param anonClient session-free client, for everything a visitor touches
+ */
+export function createSupabaseShares(
+  client: SupabaseClient,
+  anonClient: SupabaseClient,
+): ShareRepository {
   function fail(context: string, message: string): never {
     throw new Error(`${context}: ${message}`)
   }
@@ -94,7 +101,7 @@ export function createSupabaseShares(client: SupabaseClient): ShareRepository {
 
     async getSharedView(token, nodeId) {
       if (nodeId !== null && !isUuid(nodeId)) return null
-      const { data, error } = await client.rpc('share_view', {
+      const { data, error } = await anonClient.rpc('share_view', {
         p_token: token,
         p_node_id: nodeId,
       })
@@ -105,7 +112,7 @@ export function createSupabaseShares(client: SupabaseClient): ShareRepository {
 
     async getSharedFileBlob(token, fileId) {
       if (!isUuid(fileId)) return null
-      const { data, error } = await client.rpc('share_file', {
+      const { data, error } = await anonClient.rpc('share_file', {
         p_token: token,
         p_node_id: fileId,
       })
@@ -113,7 +120,7 @@ export function createSupabaseShares(client: SupabaseClient): ShareRepository {
       const path: unknown = data
       if (typeof path !== 'string' || path === '') return null
 
-      const download = await client.storage.from('pdfs').download(path)
+      const download = await anonClient.storage.from('pdfs').download(path)
       if (download.error !== null) {
         if (download.error.message.toLowerCase().includes('not found')) return null
         fail('storage.download', download.error.message)

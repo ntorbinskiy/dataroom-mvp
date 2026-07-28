@@ -46,7 +46,10 @@ export function SupabaseAuthProvider({
 }) {
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [user, setUser] = useState<AuthUser | null>(null)
-  const lastUserId = useRef<string | null>(null)
+  // undefined means "not observed yet"; null is a real value (signed out), so a
+  // separate sentinel is needed to keep the first observation from counting as
+  // a user change and wiping the cache mid-flight on every page load
+  const lastUserId = useRef<string | null | undefined>(undefined)
 
   useEffect(() => {
     let cancelled = false
@@ -58,14 +61,14 @@ export function SupabaseAuthProvider({
 
     void client.auth.getSession().then(({ data }) => {
       if (cancelled) return
-      lastUserId.current = data.session?.user.id ?? null
+      if (lastUserId.current === undefined) lastUserId.current = data.session?.user.id ?? null
       apply(data.session?.user.email, data.session !== null)
     })
 
     const { data: subscription } = client.auth.onAuthStateChange((_event, session) => {
       apply(session?.user.email, session !== null)
       const nextUserId = session?.user.id ?? null
-      if (nextUserId !== lastUserId.current) onUserChange()
+      if (lastUserId.current !== undefined && nextUserId !== lastUserId.current) onUserChange()
       lastUserId.current = nextUserId
     })
 

@@ -9,7 +9,11 @@ import { createIndexedDbRepository } from '@/data/indexeddb/indexeddb-repository
 import { createIndexedDbShareStore } from '@/data/indexeddb/indexeddb-share-store'
 import { createLocalShares } from '@/data/local-shares'
 import { openDataroomDb } from '@/data/indexeddb/db'
-import { readSupabaseEnv, createSupabaseBrowserClient } from '@/data/supabase/client'
+import {
+  readSupabaseEnv,
+  createSupabaseAnonClient,
+  createSupabaseBrowserClient,
+} from '@/data/supabase/client'
 import { createSupabaseRepository } from '@/data/supabase/supabase-repository'
 import { createSupabaseShares } from '@/data/supabase/supabase-shares'
 import { LocalAuthProvider, SupabaseAuthProvider } from '@/app/auth-context'
@@ -34,13 +38,13 @@ interface Backend {
 }
 
 function createBackend(): Backend {
-  if (supabaseClient === null) {
+  if (supabaseEnv === null || supabaseClient === null) {
     const repository = createIndexedDbRepository()
     return { repository, shares: createLocalShares(repository, createIndexedDbShareStore()) }
   }
   return {
     repository: createSupabaseRepository(supabaseClient),
-    shares: createSupabaseShares(supabaseClient),
+    shares: createSupabaseShares(supabaseClient, createSupabaseAnonClient(supabaseEnv)),
   }
 }
 
