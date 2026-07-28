@@ -4,34 +4,15 @@ import { compareSiblings } from '@/core/ordering'
 import { NameConflictError } from '@/core/repository.port'
 import type { DataroomRepository } from '@/core/repository.port'
 import { isFileNode } from '@/core/types'
-import type { Dataroom, DataroomNode, FileNode, FolderNode, NodeId } from '@/core/types'
+import type { Dataroom, DataroomNode, FileNode, NodeId } from '@/core/types'
+import { isUuid, toNode } from './rows'
+import type { NodeRow } from './rows'
 
 interface DataroomRow {
   id: string
   name: string
   created_at: string
   updated_at: string
-}
-
-interface NodeRow {
-  id: string
-  dataroom_id: string
-  parent_id: string | null
-  type: string
-  name: string
-  size: number | null
-  blob_key: string | null
-  created_at: string
-  updated_at: string
-}
-
-// Postgres rejects non-uuid strings in uuid columns with a syntax error, while
-// the other adapters simply find nothing. Guard lookups so unknown ids of any
-// shape behave the same across adapters: not found -> null.
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-function isUuid(value: string): boolean {
-  return UUID_PATTERN.test(value)
 }
 
 function toDataroom(row: DataroomRow): Dataroom {
@@ -41,29 +22,6 @@ function toDataroom(row: DataroomRow): Dataroom {
     createdAt: Date.parse(row.created_at),
     updatedAt: Date.parse(row.updated_at),
   }
-}
-
-function toNode(row: NodeRow): DataroomNode {
-  const base = {
-    id: row.id,
-    dataroomId: row.dataroom_id,
-    parentId: row.parent_id,
-    name: row.name,
-    createdAt: Date.parse(row.created_at),
-    updatedAt: Date.parse(row.updated_at),
-  }
-  if (row.type === 'folder') {
-    const folder: FolderNode = { ...base, type: 'folder' }
-    return folder
-  }
-  const file: FileNode = {
-    ...base,
-    type: 'file',
-    mimeType: 'application/pdf',
-    size: row.size ?? 0,
-    blobKey: row.blob_key ?? '',
-  }
-  return file
 }
 
 export function createSupabaseRepository(client: SupabaseClient): DataroomRepository {

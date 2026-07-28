@@ -1,4 +1,5 @@
-import type { FileNode } from '@/core/types'
+import type { DataroomNode, FileNode } from '@/core/types'
+import type { ShareFlow } from '@/features/shared/flows.port'
 
 export interface FileViewerViewPort {
   notFound: boolean
@@ -23,6 +24,7 @@ export interface FileViewerViewPort {
     setOpen: (open: boolean) => void
     confirm: () => void
   }
+  share: ShareFlow<DataroomNode>
 }
 
 export interface FileViewerViewProps {

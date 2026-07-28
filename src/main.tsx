@@ -4,12 +4,17 @@ import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@/components/ui/sonner'
 import { RepositoryProvider } from '@/app/repository-context'
+import { ShareProvider } from '@/app/share-context'
 import { createIndexedDbRepository } from '@/data/indexeddb/indexeddb-repository'
+import { createIndexedDbShareStore } from '@/data/indexeddb/indexeddb-share-store'
+import { createLocalShares } from '@/data/local-shares'
 import { openDataroomDb } from '@/data/indexeddb/db'
 import { readSupabaseEnv, createSupabaseBrowserClient } from '@/data/supabase/client'
 import { createSupabaseRepository } from '@/data/supabase/supabase-repository'
-import { AuthGate, LocalAuthProvider, SupabaseAuthProvider } from '@/app/auth-context'
-import { LoginPage } from '@/features/auth/LoginPage'
+import { createSupabaseShares } from '@/data/supabase/supabase-shares'
+import { LocalAuthProvider, SupabaseAuthProvider } from '@/app/auth-context'
+import type { DataroomRepository } from '@/core/repository.port'
+import type { ShareRepository } from '@/core/share.port'
 import App from './App'
 import '@fontsource/source-serif-4/400.css'
 import '@fontsource/source-serif-4/600.css'
@@ -22,8 +27,24 @@ import './index.css'
 
 const supabaseEnv = readSupabaseEnv()
 const supabaseClient = supabaseEnv === null ? null : createSupabaseBrowserClient(supabaseEnv)
-const repository =
-  supabaseClient === null ? createIndexedDbRepository() : createSupabaseRepository(supabaseClient)
+
+interface Backend {
+  repository: DataroomRepository
+  shares: ShareRepository
+}
+
+function createBackend(): Backend {
+  if (supabaseClient === null) {
+    const repository = createIndexedDbRepository()
+    return { repository, shares: createLocalShares(repository, createIndexedDbShareStore()) }
+  }
+  return {
+    repository: createSupabaseRepository(supabaseClient),
+    shares: createSupabaseShares(supabaseClient),
+  }
+}
+
+const backend = createBackend()
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 5_000 } },
 })
@@ -71,23 +92,23 @@ if (rootElement === null) throw new Error('Root element #root not found')
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RepositoryProvider repository={repository}>
-        <BrowserRouter>
-          {supabaseClient === null ? (
-            <LocalAuthProvider>
-              <DbGate>
+      <RepositoryProvider repository={backend.repository}>
+        <ShareProvider shares={backend.shares}>
+          <BrowserRouter>
+            {supabaseClient === null ? (
+              <LocalAuthProvider>
+                <DbGate>
+                  <App />
+                </DbGate>
+              </LocalAuthProvider>
+            ) : (
+              <SupabaseAuthProvider client={supabaseClient} onUserChange={clearQueryCache}>
                 <App />
-              </DbGate>
-            </LocalAuthProvider>
-          ) : (
-            <SupabaseAuthProvider client={supabaseClient} onUserChange={clearQueryCache}>
-              <AuthGate fallback={<LoginPage />}>
-                <App />
-              </AuthGate>
-            </SupabaseAuthProvider>
-          )}
-          <Toaster position="bottom-right" />
-        </BrowserRouter>
+              </SupabaseAuthProvider>
+            )}
+            <Toaster position="bottom-right" />
+          </BrowserRouter>
+        </ShareProvider>
       </RepositoryProvider>
     </QueryClientProvider>
   </StrictMode>,

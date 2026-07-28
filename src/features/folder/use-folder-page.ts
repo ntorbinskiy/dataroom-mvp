@@ -21,6 +21,7 @@ import { formatBytes, formatCount } from '@/core/format'
 import { isFileNode, isFolderNode } from '@/core/types'
 import type { DataroomNode, NodeId } from '@/core/types'
 import { buildCrumbs } from '@/features/folder/crumbs'
+import { useShareFlow } from '@/features/shared/use-share-flow'
 import type { FolderViewPort, SearchResult } from '@/features/folder/folder.port'
 
 export function useFolderPage(): FolderViewPort {
@@ -37,6 +38,7 @@ export function useFolderPage(): FolderViewPort {
   const uploadFiles = useUploadFiles()
   const renameNode = useRenameNode()
   const deleteNode = useDeleteNode()
+  const share = useShareFlow()
 
   const [createOpen, setCreateOpen] = useState(false)
   const [renameTarget, setRenameTarget] = useState<DataroomNode | null>(null)
@@ -213,6 +215,7 @@ export function useFolderPage(): FolderViewPort {
         )
       },
     },
+    share,
     search: {
       query: searchQuery,
       setQuery: setSearchQuery,

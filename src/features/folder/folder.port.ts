@@ -1,7 +1,12 @@
 import type { DataroomNode, NodeId } from '@/core/types'
 import type { MatchSegments } from '@/core/search'
 import type { Crumb } from '@/features/folder/crumbs'
-import type { DialogFlow, RemoveFlow, TargetDialogFlow } from '@/features/shared/flows.port'
+import type {
+  DialogFlow,
+  RemoveFlow,
+  ShareFlow,
+  TargetDialogFlow,
+} from '@/features/shared/flows.port'
 
 export interface SearchResult {
   node: DataroomNode
@@ -39,6 +44,7 @@ export interface FolderViewPort {
   createFolder: DialogFlow
   rename: TargetDialogFlow<DataroomNode> & { isFile: boolean }
   remove: RemoveFlow<DataroomNode>
+  share: ShareFlow<DataroomNode>
   search: FolderSearch
 }
 

@@ -7,6 +7,7 @@ import { UploadButton } from '@/features/folder/UploadButton'
 import { DropzoneOverlay } from '@/features/folder/DropzoneOverlay'
 import { NameDialog } from '@/components/dialogs/NameDialog'
 import { DeleteConfirmDialog } from '@/components/dialogs/DeleteConfirmDialog'
+import { ShareDialog } from '@/components/dialogs/ShareDialog'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { TableSkeleton } from '@/components/feedback/TableSkeleton'
@@ -94,6 +95,7 @@ export function FolderView({ page }: FolderViewProps) {
                   nodes={page.nodes}
                   childCounts={page.childCounts}
                   onOpen={page.openNode}
+                  onShare={page.share.show}
                   onRename={page.rename.show}
                   onDelete={page.remove.show}
                 />
@@ -123,6 +125,20 @@ export function FolderView({ page }: FolderViewProps) {
         conflictError={page.rename.conflict}
         pending={page.rename.pending}
         onSubmit={page.rename.submit}
+      />
+      <ShareDialog
+        open={page.share.target !== null}
+        onOpenChange={(open) => {
+          if (!open) page.share.close()
+        }}
+        itemName={page.share.target?.name ?? ''}
+        isFolder={page.share.target?.type === 'folder'}
+        url={page.share.url}
+        isLoading={page.share.isLoading}
+        pending={page.share.pending}
+        onCreate={page.share.create}
+        onRevoke={page.share.revoke}
+        onCopy={page.share.copy}
       />
       <DeleteConfirmDialog
         open={page.remove.target !== null}

@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Download } from 'lucide-react'
 import { NameDialog } from '@/components/dialogs/NameDialog'
 import { DeleteConfirmDialog } from '@/components/dialogs/DeleteConfirmDialog'
-import { ErrorState } from '@/components/feedback/ErrorState'
+import { ShareDialog } from '@/components/dialogs/ShareDialog'
+import { PdfFrame } from '@/components/viewer/PdfFrame'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import type { FileViewerViewProps } from '@/features/file-viewer/file-viewer.port'
 
 export function FileViewerView({ page }: FileViewerViewProps) {
@@ -37,6 +37,16 @@ export function FileViewerView({ page }: FileViewerViewProps) {
           <Button
             variant="outline"
             size="sm"
+            onClick={() => {
+              if (page.file !== null) page.share.show(page.file)
+            }}
+            disabled={page.file === null}
+          >
+            Share
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => page.rename.setOpen(true)}
             disabled={page.file === null}
           >
@@ -54,21 +64,12 @@ export function FileViewerView({ page }: FileViewerViewProps) {
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 bg-muted">
-        {page.isLoading ? (
-          <div className="p-6">
-            <Skeleton className="mx-auto h-full min-h-96 max-w-3xl" />
-          </div>
-        ) : null}
-        {page.blobMissing ? (
-          <div className="p-6">
-            <ErrorState message="The file contents are missing from storage." />
-          </div>
-        ) : null}
-        {page.objectUrl !== null && page.file !== null ? (
-          <iframe src={page.objectUrl} title={page.file.name} className="h-full w-full" />
-        ) : null}
-      </div>
+      <PdfFrame
+        isLoading={page.isLoading}
+        blobMissing={page.blobMissing}
+        objectUrl={page.file === null ? null : page.objectUrl}
+        title={page.file?.name ?? ''}
+      />
 
       <NameDialog
         open={page.rename.open}
@@ -80,6 +81,20 @@ export function FileViewerView({ page }: FileViewerViewProps) {
         conflictError={page.rename.conflict}
         pending={page.rename.pending}
         onSubmit={page.rename.submit}
+      />
+      <ShareDialog
+        open={page.share.target !== null}
+        onOpenChange={(open) => {
+          if (!open) page.share.close()
+        }}
+        itemName={page.share.target?.name ?? ''}
+        isFolder={false}
+        url={page.share.url}
+        isLoading={page.share.isLoading}
+        pending={page.share.pending}
+        onCreate={page.share.create}
+        onRevoke={page.share.revoke}
+        onCopy={page.share.copy}
       />
       <DeleteConfirmDialog
         open={page.remove.open}

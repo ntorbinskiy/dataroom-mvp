@@ -13,16 +13,35 @@ import type { DataroomNode, NodeId } from '@/core/types'
 
 interface NodeTableProps {
   nodes: DataroomNode[]
-  childCounts: ReadonlyMap<NodeId, number>
+  /** omit when child counts are not available; folders then show no size */
+  childCounts?: ReadonlyMap<NodeId, number>
   onOpen: (node: DataroomNode) => void
-  onRename: (node: DataroomNode) => void
-  onDelete: (node: DataroomNode) => void
+  onShare?: (node: DataroomNode) => void
+  onRename?: (node: DataroomNode) => void
+  onDelete?: (node: DataroomNode) => void
 }
 
 const headerCell =
   'px-4 py-2.5 text-left font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground'
 
-export function NodeTable({ nodes, childCounts, onOpen, onRename, onDelete }: NodeTableProps) {
+export function NodeTable({
+  nodes,
+  childCounts,
+  onOpen,
+  onShare,
+  onRename,
+  onDelete,
+}: NodeTableProps) {
+  // with no handlers at all the table is a read-only listing, so the actions
+  // column disappears instead of rendering an empty menu
+  const hasActions = onShare !== undefined || onRename !== undefined || onDelete !== undefined
+
+  function sizeCell(node: DataroomNode): string {
+    if (isFileNode(node)) return formatBytes(node.size)
+    if (childCounts === undefined) return ''
+    return formatCount(childCounts.get(node.id) ?? 0, 'item')
+  }
+
   return (
     <div className="overflow-hidden rounded-lg border bg-card">
       <table className="w-full">
@@ -31,7 +50,7 @@ export function NodeTable({ nodes, childCounts, onOpen, onRename, onDelete }: No
             <th className={headerCell}>Name</th>
             <th className={`${headerCell} w-28`}>Size</th>
             <th className={`${headerCell} hidden w-36 sm:table-cell`}>Modified</th>
-            <th className="w-12" />
+            {hasActions ? <th className="w-12" /> : null}
           </tr>
         </thead>
         <tbody>
@@ -57,30 +76,38 @@ export function NodeTable({ nodes, childCounts, onOpen, onRename, onDelete }: No
                   </span>
                 </div>
               </td>
-              <td className="px-4 font-mono text-xs text-muted-foreground">
-                {isFileNode(node)
-                  ? formatBytes(node.size)
-                  : formatCount(childCounts.get(node.id) ?? 0, 'item')}
-              </td>
+              <td className="px-4 font-mono text-xs text-muted-foreground">{sizeCell(node)}</td>
               <td className="hidden px-4 font-mono text-xs text-muted-foreground sm:table-cell">
                 {formatDate(node.updatedAt)}
               </td>
-              <td className="px-2" onClick={(event) => event.stopPropagation()}>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-7 w-7">
-                      <EllipsisVertical className="h-4 w-4" />
-                      <span className="sr-only">Actions for {node.name}</span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => onRename(node)}>Rename</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => onDelete(node)} className="text-destructive">
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </td>
+              {hasActions ? (
+                <td className="px-2" onClick={(event) => event.stopPropagation()}>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-7 w-7">
+                        <EllipsisVertical className="h-4 w-4" />
+                        <span className="sr-only">Actions for {node.name}</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {onShare !== undefined ? (
+                        <DropdownMenuItem onSelect={() => onShare(node)}>Share</DropdownMenuItem>
+                      ) : null}
+                      {onRename !== undefined ? (
+                        <DropdownMenuItem onSelect={() => onRename(node)}>Rename</DropdownMenuItem>
+                      ) : null}
+                      {onDelete !== undefined ? (
+                        <DropdownMenuItem
+                          onSelect={() => onDelete(node)}
+                          className="text-destructive"
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      ) : null}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </td>
+              ) : null}
             </tr>
           ))}
         </tbody>

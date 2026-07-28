@@ -5,6 +5,7 @@ import { useDeleteNode, useFileBlob, useNode, useRenameNode } from '@/hooks/use-
 import { NameConflictError } from '@/core/repository.port'
 import { formatBytes } from '@/core/format'
 import { isFileNode } from '@/core/types'
+import { useShareFlow } from '@/features/shared/use-share-flow'
 import type { FileViewerViewPort } from '@/features/file-viewer/file-viewer.port'
 
 export function useFileViewerPage(): FileViewerViewPort {
@@ -38,6 +39,7 @@ export function useFileViewerPage(): FileViewerViewPort {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const renameNode = useRenameNode()
   const deleteNode = useDeleteNode()
+  const share = useShareFlow()
 
   const parentPath =
     file === null || file.parentId === null
@@ -93,5 +95,6 @@ export function useFileViewerPage(): FileViewerViewPort {
         )
       },
     },
+    share,
   }
 }

@@ -14,6 +14,19 @@ export interface TargetDialogFlow<T> {
   submit: (name: string) => void
 }
 
+export interface ShareFlow<T> {
+  target: T | null
+  /** absolute link to the share, or null when the target has none yet */
+  url: string | null
+  isLoading: boolean
+  pending: boolean
+  show: (target: T) => void
+  close: () => void
+  create: () => void
+  revoke: () => void
+  copy: () => void
+}
+
 export interface RemoveFlow<T> {
   target: T | null
   description: string
